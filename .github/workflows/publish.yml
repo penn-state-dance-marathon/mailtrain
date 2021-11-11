@@ -6,8 +6,40 @@ on:
       - thon-prod
 
 jobs:
-  publish:
+
+  start-runner:
+    name: Start EC2 Runner in AWS
     runs-on: ubuntu-latest
+    outputs: 
+      label: ${{ steps.start-ec2-runner.outputs.label }}
+      ec2-instance-id: ${{ steps.start-ec2-runner.outputs.ec2-instance-id }}
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.RUNNER_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.RUNNER_AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-2
+      - name: Start EC2 runner
+        id: start-ec2-runner
+        uses: machulav/ec2-github-runner@v2
+        with:
+          mode: start
+          github-token: ${{ secrets.ACCESS_TOKEN_GITHUB }}
+          ec2-image-id: ami-025cb94bd8ac5d04f
+          ec2-instance-type: t3.medium
+          subnet-id: subnet-09f5d1c803f391496
+          security-group-id: sg-0cf6446c73df8096c
+          aws-resource-tags: >
+          [
+              {"Key": "Application", "Value": "Runner"},
+              {"Key": "GitHubRepository", "Value": "${{ github.repository }}"}
+          ]
+
+  publish:
+    name: Build Docker image and push to ECR
+    needs: start-runner
+    runs-on: ${{ needs.start-runner.outputs.label }}
     steps:
     - uses: actions/checkout@master
     - name: Configure AWS Credentials
@@ -44,22 +76,46 @@ jobs:
     - name: Logout of Amazon ECR (nginx)
       if: always()
       run: docker logout ${{ steps.login-ecr-nginx.outputs.registry }}
-  deploy:
-      runs-on: ubuntu-latest
-      needs: publish
-      steps:
-        - uses: actions/checkout@master
-        - name: Configure AWS Credentials
-          uses: aws-actions/configure-aws-credentials@v1
-          with:
-            aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
-            aws-secret-access-key: ${{ secrets.AWS_ACCESS_SECRET }}
-            aws-region: us-east-2
 
-        - name: Set up Python/AWS CLI
-          uses: actions/setup-python@v1
-          with:
-            python-version: '3.x'
-        - name: Initiate deployment
-          run: |	
-            aws ecs update-service --cluster mail-prod --service mail-prod --force-new-deployment --task-definition mail-prod
+  deploy:
+    name: Deploy on AWS
+    runs-on: ${{ needs.start-runner.outputs.label }}
+    needs: publish
+    steps:
+      - uses: actions/checkout@master
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
+          aws-secret-access-key: ${{ secrets.AWS_ACCESS_SECRET }}
+          aws-region: us-east-2
+      - name: Set up Python/AWS CLI
+        uses: actions/setup-python@v1
+        with:
+          python-version: '3.x'
+      - name: Initiate deployment
+        run: |	
+          aws ecs update-service --cluster mail-prod --service mail-prod --force-new-deployment --task-definition mail-prod
+
+  stop-runner:
+    name: Stop self-hosted EC2 runner
+    needs:
+      - start-runner 
+      - publish
+      - deploy 
+    runs-on: ubuntu-latest
+    if: ${{ always() }}
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.RUNNER_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.RUNNER_AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-2
+      - name: Stop EC2 runner
+        uses: machulav/ec2-github-runner@v2
+        with:
+          mode: stop
+          github-token: ${{ secrets.ACCESS_TOKEN_GITHUB }}
+          label: ${{ needs.start-runner.outputs.label }}
+          ec2-instance-id: ${{ needs.start-runner.outputs.ec2-instance-id }}
