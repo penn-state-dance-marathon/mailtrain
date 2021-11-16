@@ -25,7 +25,7 @@ jobs:
         uses: machulav/ec2-github-runner@v2
         with:
           mode: start
-          github-token: ${{ secrets.ACCESS_TOKEN_GITHUB }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           ec2-image-id: ami-025cb94bd8ac5d04f
           ec2-instance-type: t3.medium
           subnet-id: subnet-09f5d1c803f391496
@@ -116,6 +116,6 @@ jobs:
         uses: machulav/ec2-github-runner@v2
         with:
           mode: stop
-          github-token: ${{ secrets.ACCESS_TOKEN_GITHUB }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           label: ${{ needs.start-runner.outputs.label }}
           ec2-instance-id: ${{ needs.start-runner.outputs.ec2-instance-id }}
