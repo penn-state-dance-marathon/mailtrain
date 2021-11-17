@@ -31,10 +31,10 @@ jobs:
           subnet-id: subnet-09f5d1c803f391496
           security-group-id: sg-0cf6446c73df8096c
           aws-resource-tags: >
-          [
+            [
               {"Key": "Application", "Value": "Runner"},
               {"Key": "GitHubRepository", "Value": "${{ github.repository }}"}
-          ]
+            ]
 
   publish:
     name: Build Docker image and push to ECR
