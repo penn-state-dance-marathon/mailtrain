@@ -25,15 +25,17 @@ jobs:
         uses: machulav/ec2-github-runner@v2
         with:
           mode: start
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          ec2-image-id: ami-025cb94bd8ac5d04f
+          github-token: ${{ secrets.RUNNER_ACCESS_TOKEN }}
+          ec2-image-id: ami-07ddaf00d918cc559
           ec2-instance-type: t3.medium
           subnet-id: subnet-09f5d1c803f391496
           security-group-id: sg-0cf6446c73df8096c
+          iam-role-name: CloudWatchAgentServerRole
           aws-resource-tags: >
             [
               {"Key": "Application", "Value": "Runner"},
-              {"Key": "GitHubRepository", "Value": "${{ github.repository }}"}
+              {"Key": "GitHubRepository", "Value": "${{ github.repository }}"},
+              {"Key": "Create_Auto_Alarms", "Value": "true"}
             ]
 
   publish:
@@ -116,6 +118,6 @@ jobs:
         uses: machulav/ec2-github-runner@v2
         with:
           mode: stop
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.RUNNER_ACCESS_TOKEN }}
           label: ${{ needs.start-runner.outputs.label }}
           ec2-instance-id: ${{ needs.start-runner.outputs.ec2-instance-id }}
