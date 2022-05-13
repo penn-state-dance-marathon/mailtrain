@@ -19,7 +19,7 @@
         "master": [
             "ec.Communications"
         ],
-        "campaignsCreator": [
+        "campaignsAdmin": [
             "comm.OrganizationResourceCoordinator"
         ]
     },
