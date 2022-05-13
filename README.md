@@ -1,4 +1,4 @@
-# Mailtrain v2
+# Mailtrain v2!
 
 Mailtrain is a self hosted newsletter application built on Node.js (v14+) and MySQL (v8+) or MariaDB (v10+).
 
