@@ -45,11 +45,11 @@ export default class List extends Component {
 
                 <h2>{t('THON Mailtrain')}</h2>
                 <div>{t('Welcome to THON\'s fork of Mailtrain, home of THON\'s biggest newsletters.')}</div>
-                <div>{t('For support, see ')}<a href='https://wiki.thon.org/display/MAIL/Mailtrain'>the Mailtrain User Guide on the THON Wiki.</a></div>
+                <div>{t('For support, see ')}<a href='https://wiki.thon.org/books/mailtrain-user-guide'>the Mailtrain User Guide on the THON Wiki.</a></div>
                 <p>{mailtrainConfig.shoutout}</p>
                 <hr/>
                 <h2>THON Weekend Countdown</h2>
-                <Countdown date={'2022-02-18 17:00'} renderer={renderer} />
+                <Countdown date={'2023-02-17 17:00'} renderer={renderer} />
             </div>
         );
     }
