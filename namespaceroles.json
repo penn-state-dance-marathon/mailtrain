@@ -71,5 +71,13 @@
         "campaignsCreator": [
             "fs.OnlineGiving"
         ]
+    },
+    "MERCH": {
+        "master": [
+            "ec.Merchandise"
+        ],
+        "campaignsCreator": [
+            "merch.Marketing"
+        ]
     }
 }
