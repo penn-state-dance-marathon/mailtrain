@@ -88,9 +88,9 @@ if (config.keycloak.enabled) {
             realm: config.keycloak.realm,
             clientID: config.keycloak.clientId,
             clientSecret: config.keycloak.clientSecret,
-            callbackURL: config.keycloak.callbackUrl
+            callbackURL: config.keycloak.callbackUrl,
+            scope: 'openid'
         });
-        log.info(JSON.stringify(keycloakStrategyOpts));
     } catch (exc) {
         log.info(exc);
         log.info('Keycloak', 'Module "keycloak-passport" not installed. It will not be used for OIDC auth.');
