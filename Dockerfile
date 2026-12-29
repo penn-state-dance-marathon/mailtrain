@@ -7,10 +7,10 @@ RUN set -ex; \
     make gcc g++ git python
 
 # Copy package.json dependencies
-COPY server/package.json /app/server/package.json
+COPY server/package.json server/package-lock.json /app/server/
 COPY client/package.json /app/client/package.json
-COPY shared/package.json /app/shared/package.json
-COPY zone-mta/package.json /app/zone-mta/package.json
+COPY shared/package.json shared/package-lock.json /app/shared/
+COPY zone-mta/package.json zone-mta/package-lock.json /app/zone-mta/
 
 # Install dependencies in each directory
 RUN cd /app/client && npm install
