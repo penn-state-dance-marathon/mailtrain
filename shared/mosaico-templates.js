@@ -5,7 +5,9 @@ const {renderTag} = require('./templates');
 function getVersafix(tagLanguage) {
     const tg = tag => renderTag(tagLanguage, tag);
 
-    const versafix = '<!DOCTYPE html>\n' +
+    // Keep concatenations short so Babel can traverse the template without overflowing the stack.
+    const versafix = [
+        '<!DOCTYPE html>\n' +
         '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">\n' +
         '<head>\n' +
         '  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">\n' +
@@ -238,7 +240,8 @@ function getVersafix(tagLanguage) {
         '      buttonBlock:preview,\n' +
         '      titleBlock:preview { -ko-background-color: @[backgroundColor] }\n' +
         '    }\n' +
-        '  </style>\n' +
+        '  </style>\n',
+
         '  <style type="text/css" data-inline="true">\n' +
         '    body { margin: 0; padding: 0; }\n' +
         '    img { border: 0px; display: block; }\n' +
@@ -377,7 +380,8 @@ function getVersafix(tagLanguage) {
         '    }\n' +
         '  </style>\n' +
         '  \n' +
-        '</head>\n' +
+        '</head>\n',
+
         '<!--[if !(gte mso 16)]-->\n' +
         '<body bgcolor="#3f3f3f" text="#919191" alink="#cccccc" vlink="#cccccc" style="background-color: #3f3f3f; color: #919191;\n' +
         '  -ko-background-color: @_theme_.frameTheme.backgroundColor; -ko-attr-bgcolor: @_theme_.frameTheme.backgroundColor; -ko-color: @_theme_.frameTheme.longTextStyle.color;\n' +
@@ -593,7 +597,8 @@ function getVersafix(tagLanguage) {
         '    --><!--[if (gte mso 9)|(lte ie 8)]></td></tr></table><![endif]-->\n' +
         '    </td></tr>\n' +
         '    </table>\n' +
-        '    <!-- /textBlock -->\n' +
+        '    <!-- /textBlock -->\n',
+
         '    \n' +
         '\n' +
         '    \n' +
@@ -798,7 +803,8 @@ function getVersafix(tagLanguage) {
         '    --><!--[if (gte mso 9)|(lte ie 8)]></td></tr></table><![endif]--></div>\n' +
         '    </td></tr>\n' +
         '    </table>\n' +
-        '    <!-- /imageBlock -->\n' +
+        '    <!-- /imageBlock -->\n',
+
         '    \n' +
         '\n' +
         '    \n' +
@@ -960,7 +966,8 @@ function getVersafix(tagLanguage) {
         '    --><!--[if (gte mso 9)|(lte ie 8)]></td></tr></table><![endif]--></div>\n' +
         '    </td></tr>\n' +
         '    </table>\n' +
-        '    <!-- /tripleImageBlock -->\n' +
+        '    <!-- /tripleImageBlock -->\n',
+
         '    \n' +
         '\n' +
         '    \n' +
@@ -1071,7 +1078,8 @@ function getVersafix(tagLanguage) {
         '    --><!--[if (gte mso 9)|(lte ie 8)]></td></tr></table><![endif]-->\n' +
         '    </td></tr>\n' +
         '    </table>\n' +
-        '    <!-- /bigSocialBlock -->\n' +
+        '    <!-- /bigSocialBlock -->\n',
+
         '    \n' +
         '\n' +
         '    \n' +
@@ -1459,7 +1467,8 @@ function getVersafix(tagLanguage) {
         '    --><!--[if (gte mso 9)|(lte ie 8)]></td></tr></table><![endif]--></div>\n' +
         '    </td></tr>\n' +
         '    </table>\n' +
-        '    <!-- /shareBlock -->\n' +
+        '    <!-- /shareBlock -->\n',
+
         '    \n' +
         '\n' +
         '    \n' +
@@ -1597,7 +1606,8 @@ function getVersafix(tagLanguage) {
         '    </table>\n' +
         '    <!-- /footerBlock -->\n' +
         '    \n' +
-        '</center><!--[if !(gte mso 16)]--></body><!--<![endif]--></html>';
+        '</center><!--[if !(gte mso 16)]--></body><!--<![endif]--></html>'
+    ].join('');
 
     return versafix;
 }
