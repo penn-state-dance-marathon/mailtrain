@@ -11,3 +11,4 @@ package-lock.json
 !server/package-lock.json
 !shared/package-lock.json
 !zone-mta/package-lock.json
+!client/package-lock.json

@@ -8,7 +8,7 @@ RUN set -ex; \
 
 # Copy package.json dependencies
 COPY server/package.json server/package-lock.json /app/server/
-COPY client/package.json /app/client/package.json
+COPY client/package.json client/package-lock.json /app/client/
 COPY shared/package.json shared/package-lock.json /app/shared/
 COPY zone-mta/package.json zone-mta/package-lock.json /app/zone-mta/
 
