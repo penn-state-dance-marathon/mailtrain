@@ -5,63 +5,84 @@ on:
     branches:
       - thon-prod
 
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-2
+  AWS_ROLE: arn:aws:iam::779809321836:role/mailtrain-github-deploy
+  ECR_REGISTRY: 779809321836.dkr.ecr.us-east-2.amazonaws.com
+
 jobs:
   publish:
     name: Build Docker image and push to ECR
     runs-on: ubuntu-latest
+    outputs:
+      mailtrain_digest: ${{ steps.push-mailtrain.outputs.digest }}
+      nginx_digest: ${{ steps.push-nginx.outputs.digest }}
     steps:
-    - uses: actions/checkout@master
+    - uses: actions/checkout@v4
     - name: Configure AWS Credentials
-      uses: aws-actions/configure-aws-credentials@v1
+      uses: aws-actions/configure-aws-credentials@v4
       with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
-        aws-secret-access-key: ${{ secrets.AWS_ACCESS_SECRET }}
-        aws-region: us-east-2
-    - name: Login to Amazon ECR (mailtrain)
-      id: login-ecr-mailtrain
-      uses: aws-actions/amazon-ecr-login@v1
-    - name: Build, tag, and push image to Amazon ECR (mailtrain)
+        role-to-assume: ${{ env.AWS_ROLE }}
+        aws-region: ${{ env.AWS_REGION }}
+    - name: Login to Amazon ECR
+      id: login-ecr
+      uses: aws-actions/amazon-ecr-login@v2
+    - name: Build and push mailtrain image
+      id: push-mailtrain
       env:
-        ECR_REGISTRY: ${{ steps.login-ecr-mailtrain.outputs.registry }}
-        ECR_REPOSITORY: mailtrain
-        IMAGE_TAG: latest
+        IMAGE: ${{ env.ECR_REGISTRY }}/mailtrain:${{ github.sha }}
       run: |
-        docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
-        docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-    - name: Logout of Amazon ECR (mailtrain)
-      if: always()
-      run: docker logout ${{ steps.login-ecr-mailtrain.outputs.registry }}
-    - name: Login to Amazon ECR (nginx)
-      id: login-ecr-nginx
-      uses: aws-actions/amazon-ecr-login@v1
-    - name: Build, tag, and push image to Amazon ECR (nginx)
+        docker build -t "$IMAGE" .
+        docker push "$IMAGE"
+        DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE" | cut -d@ -f2)
+        echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+        echo "Pushed $IMAGE@$DIGEST"
+    - name: Build and push nginx image
+      id: push-nginx
       env:
-        ECR_REGISTRY: ${{ steps.login-ecr-nginx.outputs.registry }}
-        ECR_REPOSITORY: mailtrain-nginx
-        IMAGE_TAG: latest
+        IMAGE: ${{ env.ECR_REGISTRY }}/mailtrain-nginx:${{ github.sha }}
       run: |
-        docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG ./nginx
-        docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-    - name: Logout of Amazon ECR (nginx)
+        docker build -t "$IMAGE" ./nginx
+        docker push "$IMAGE"
+        DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE" | cut -d@ -f2)
+        echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+        echo "Pushed $IMAGE@$DIGEST"
+    - name: Logout of Amazon ECR
       if: always()
-      run: docker logout ${{ steps.login-ecr-nginx.outputs.registry }}
+      run: docker logout "${{ env.ECR_REGISTRY }}"
 
   deploy:
     name: Deploy on AWS
     runs-on: ubuntu-latest
     needs: publish
     steps:
-      - uses: actions/checkout@master
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v1
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
-          aws-secret-access-key: ${{ secrets.AWS_ACCESS_SECRET }}
-          aws-region: us-east-2
-      - name: Set up Python/AWS CLI
-        uses: actions/setup-python@v1
-        with:
-          python-version: '3.x'
-      - name: Initiate deployment
-        run: |	
-          aws ecs update-service --cluster mail-prod --service mail-prod --force-new-deployment --task-definition mail-prod
+          role-to-assume: ${{ env.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Register task definition revision with new image digests
+        id: register
+        env:
+          MAILTRAIN_IMAGE: ${{ env.ECR_REGISTRY }}/mailtrain@${{ needs.publish.outputs.mailtrain_digest }}
+          NGINX_IMAGE: ${{ env.ECR_REGISTRY }}/mailtrain-nginx@${{ needs.publish.outputs.nginx_digest }}
+        run: |
+          aws ecs describe-task-definition --task-definition mail-prod --query taskDefinition > current-td.json
+          jq --arg mt "$MAILTRAIN_IMAGE" --arg ng "$NGINX_IMAGE" '
+            del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)
+            | .containerDefinitions |= map(
+                if .name == "mail-prod" then .image = $mt
+                elif .name == "nginx" then .image = $ng
+                else . end)
+          ' current-td.json > new-td.json
+          ARN=$(aws ecs register-task-definition --cli-input-json file://new-td.json --query taskDefinition.taskDefinitionArn --output text)
+          echo "arn=$ARN" >> "$GITHUB_OUTPUT"
+          echo "Registered $ARN"
+      - name: Update ECS service and wait for stability
+        run: |
+          aws ecs update-service --cluster mail-prod --service mail-prod --task-definition "${{ steps.register.outputs.arn }}"
+          aws ecs wait services-stable --cluster mail-prod --services mail-prod
