@@ -6,3 +6,8 @@ npm-debug.log
 .DS_Store
 dump.rdb
 package-lock.json
+# Commit dependency locks for the server-side packages so CI builds reproduce
+# the versions mail-prod actually runs (Node 10 compatible).
+!server/package-lock.json
+!shared/package-lock.json
+!zone-mta/package-lock.json
